@@ -1,37 +1,28 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../features/onboarding/screens/onboarding_screen.dart';
-import '../../features/auth/screens/login_screen.dart';
-import '../../features/auth/screens/signup_screen.dart';
-import '../../features/home/screens/main_screen.dart';
-import '../../features/paywall/screens/paywall_screen.dart';
+import '../../features/swipe/screens/swipe_screen.dart';
+import '../../features/stats/screens/stats_screen.dart';
+import '../../features/settings/screens/settings_screen.dart';
+import '../../features/purchase/screens/remove_ads_screen.dart';
 import '../providers/auth_provider.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: '/',
     redirect: (context, state) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final hasSeenOnboarding = authProvider.hasSeenOnboarding;
-      final isAuthenticated = authProvider.isAuthenticated;
+      final onboardingProvider = Provider.of<OnboardingProvider>(context, listen: false);
+      final hasSeenOnboarding = onboardingProvider.hasSeenOnboarding;
       
       final isOnOnboarding = state.matchedLocation == '/onboarding';
-      final isOnAuth = state.matchedLocation == '/login' || state.matchedLocation == '/signup';
-      final isOnPaywall = state.matchedLocation == '/paywall';
       
       // If hasn't seen onboarding, redirect to onboarding
       if (!hasSeenOnboarding && !isOnOnboarding) {
         return '/onboarding';
       }
       
-      // If not authenticated and not on auth screens, redirect to login
-      if (hasSeenOnboarding && !isAuthenticated && !isOnAuth && !isOnOnboarding) {
-        return '/login';
-      }
-      
-      // If authenticated and on auth screens, redirect to home
-      if (isAuthenticated && (isOnAuth || isOnOnboarding)) {
+      // If has seen onboarding and on onboarding screen, redirect to home
+      if (hasSeenOnboarding && isOnOnboarding) {
         return '/';
       }
       
@@ -40,23 +31,23 @@ class AppRouter {
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => const MainScreen(),
+        builder: (context, state) => const SwipeScreen(),
       ),
       GoRoute(
         path: '/onboarding',
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
+        path: '/stats',
+        builder: (context, state) => const StatsScreen(),
       ),
       GoRoute(
-        path: '/signup',
-        builder: (context, state) => const SignupScreen(),
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
       ),
       GoRoute(
-        path: '/paywall',
-        builder: (context, state) => const PaywallScreen(),
+        path: '/remove-ads',
+        builder: (context, state) => const RemoveAdsScreen(),
       ),
     ],
   );

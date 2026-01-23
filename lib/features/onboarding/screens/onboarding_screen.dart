@@ -19,15 +19,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   final List<OnboardingPage> _pages = [
     OnboardingPage(
-      icon: Icons.rocket_launch_rounded,
-      title: 'Welcome to Your App',
-      description: 'Get started with the best mobile experience. Everything you need in one place.',
+      icon: Icons.swipe_rounded,
+      title: 'Swipe to Declutter',
+      description: 'Swipe left to delete photos you don\'t need. Swipe right to keep the memories you love. Simple and fast!',
       gradient: AppColors.primaryGradient,
     ),
     OnboardingPage(
       icon: Icons.auto_awesome_rounded,
-      title: 'Powerful Features',
-      description: 'Unlock amazing features designed to make your life easier and more productive.',
+      title: 'Track Your Progress',
+      description: 'See how many photos you\'ve reviewed and deleted. Made a mistake? Tap undo to go back!',
       gradient: LinearGradient(
         colors: [AppColors.secondary, Colors.purple.shade700],
         begin: Alignment.topLeft,
@@ -35,9 +35,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       ),
     ),
     OnboardingPage(
-      icon: Icons.security_rounded,
-      title: 'Secure & Private',
-      description: 'Your data is safe with us. We prioritize your privacy and security above all.',
+      icon: Icons.photo_library_rounded,
+      title: 'Photo Access',
+      description: 'We need access to your photos to help you declutter. Your privacy matters - everything stays on your device.',
       gradient: AppColors.successGradient,
     ),
   ];
@@ -55,10 +55,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _onGetStarted() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.completeOnboarding();
+    final onboardingProvider = Provider.of<OnboardingProvider>(context, listen: false);
+    await onboardingProvider.completeOnboarding();
     if (mounted) {
-      context.go('/login');
+      context.go('/');
     }
   }
 

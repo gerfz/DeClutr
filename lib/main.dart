@@ -5,7 +5,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/theme_provider.dart';
 import 'core/providers/auth_provider.dart';
-import 'core/providers/subscription_provider.dart';
+import 'core/providers/photo_provider.dart';
+import 'core/providers/stats_provider.dart';
+import 'core/providers/purchase_provider.dart';
+import 'core/services/ad_service.dart';
 import 'core/router/app_router.dart';
 
 void main() async {
@@ -22,6 +25,12 @@ void main() async {
   // Initialize SharedPreferences
   final prefs = await SharedPreferences.getInstance();
   
+  // Initialize AdMob
+  await AdService.initialize();
+  
+  // Preload first ad
+  AdService().loadInterstitialAd();
+  
   runApp(MyApp(prefs: prefs));
 }
 
@@ -35,13 +44,15 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider(prefs)),
-        ChangeNotifierProvider(create: (_) => AuthProvider(prefs)),
-        ChangeNotifierProvider(create: (_) => SubscriptionProvider()),
+        ChangeNotifierProvider(create: (_) => OnboardingProvider(prefs)),
+        ChangeNotifierProvider(create: (_) => PhotoProvider(prefs)),
+        ChangeNotifierProvider(create: (_) => StatsProvider(prefs)),
+        ChangeNotifierProvider(create: (_) => PurchaseProvider(prefs)),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, _) {
           return MaterialApp.router(
-            title: 'Flutter Template',
+            title: 'DeClutr',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,

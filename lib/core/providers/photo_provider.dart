@@ -1,0 +1,314 @@
+import 'package:flutter/material.dart';
+import 'package:photo_manager/photo_manager.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:math';
+
+enum SwipeDirection { left, right }
+
+enum PhotoSortOrder {
+  newest,    // Latest photos first
+  oldest,    // Earliest photos first
+  random,    // Random order
+}
+
+class SwipeAction {
+  final AssetEntity photo;
+  final SwipeDirection direction;
+  final DateTime timestamp;
+
+  SwipeAction({
+    required this.photo,
+    required this.direction,
+    required this.timestamp,
+  });
+}
+
+class PhotoProvider extends ChangeNotifier {
+  final SharedPreferences _prefs;
+  
+  List<AssetEntity> _allPhotos = [];
+  List<AssetEntity> _photos = [];
+  int _currentIndex = 0;
+  List<SwipeAction> _undoStack = [];
+  bool _isLoading = false;
+  String? _error;
+  PhotoSortOrder _sortOrder = PhotoSortOrder.oldest;
+  
+  static const int _maxUndoStack = 10;
+  static const int _batchSize = 20;
+  static const String _sortOrderKey = 'photo_sort_order';
+
+  PhotoProvider(this._prefs) {
+    _loadSortOrder();
+  }
+
+  List<AssetEntity> get photos => _photos;
+  int get currentIndex => _currentIndex;
+  List<SwipeAction> get undoStack => _undoStack;
+  bool get isLoading => _isLoading;
+  String? get error => _error;
+  bool get hasMorePhotos => _currentIndex < _photos.length;
+  AssetEntity? get currentPhoto => 
+      _currentIndex < _photos.length ? _photos[_currentIndex] : null;
+  PhotoSortOrder get sortOrder => _sortOrder;
+
+  Future<void> _loadSortOrder() async {
+    final savedOrder = _prefs.getInt(_sortOrderKey);
+    if (savedOrder != null && savedOrder < PhotoSortOrder.values.length) {
+      _sortOrder = PhotoSortOrder.values[savedOrder];
+    }
+    notifyListeners();
+  }
+
+  Future<void> setSortOrder(PhotoSortOrder order) async {
+    _sortOrder = order;
+    await _prefs.setInt(_sortOrderKey, order.index);
+    
+    // Re-sort existing photos
+    _sortPhotos();
+    _currentIndex = 0; // Reset to start
+    notifyListeners();
+  }
+
+  void _sortPhotos() {
+    switch (_sortOrder) {
+      case PhotoSortOrder.newest:
+        // Newest first (reverse chronological)
+        _photos.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
+        break;
+      case PhotoSortOrder.oldest:
+        // Oldest first (chronological)
+        _photos.sort((a, b) => a.createDateTime.compareTo(b.createDateTime));
+        break;
+      case PhotoSortOrder.random:
+        // Random order
+        _photos.shuffle(Random());
+        break;
+    }
+  }
+
+  Future<bool> requestPermissions() async {
+    try {
+      debugPrint('DeClutr: Requesting photo permissions...');
+      final PermissionState ps = await PhotoManager.requestPermissionExtend();
+      debugPrint('DeClutr: Permission state: $ps');
+      debugPrint('DeClutr: isAuth: ${ps.isAuth}, hasAccess: ${ps.hasAccess}');
+      
+      // Check if we have any level of access
+      if (ps.isAuth || ps.hasAccess) {
+        debugPrint('DeClutr: Permission granted!');
+        return true;
+      }
+      
+      // If limited access, that's still okay for our use case
+      if (ps == PermissionState.limited) {
+        debugPrint('DeClutr: Limited permission granted!');
+        return true;
+      }
+      
+      debugPrint('DeClutr: Permission denied');
+      _error = 'Photo access permission denied. Please grant photo access in Settings.';
+      notifyListeners();
+      return false;
+    } catch (e) {
+      debugPrint('DeClutr: Permission error: $e');
+      _error = 'Permission error: $e';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> loadPhotos() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      // Request permission first
+      final hasPermission = await requestPermissions();
+      if (!hasPermission) {
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      // Double check we can access photos
+      final PermissionState currentState = await PhotoManager.requestPermissionExtend();
+      if (!currentState.hasAccess && !currentState.isAuth && currentState != PermissionState.limited) {
+        _error = 'Cannot access photos. Please check app permissions in Settings.';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      // Get all albums
+      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+        type: RequestType.image,
+        onlyAll: true,
+      );
+
+      if (albums.isEmpty) {
+        _error = 'No photos found on device';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      // Get photos from the first album (usually "All Photos")
+      final AssetPathEntity allPhotos = albums.first;
+      final int totalCount = await allPhotos.assetCountAsync;
+
+      if (totalCount == 0) {
+        _error = 'No photos found';
+        _isLoading = false;
+        notifyListeners();
+        return;
+      }
+
+      // Load first batch
+      _allPhotos = await allPhotos.getAssetListRange(
+        start: 0,
+        end: totalCount > _batchSize ? _batchSize : totalCount,
+      );
+      
+      _photos = List.from(_allPhotos);
+      
+      // Apply sorting
+      _sortPhotos();
+      
+      _currentIndex = 0;
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _error = 'Failed to load photos: $e';
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMorePhotos() async {
+    if (_isLoading || _allPhotos.isEmpty) return;
+
+    try {
+      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+        type: RequestType.image,
+        onlyAll: true,
+      );
+
+      if (albums.isEmpty) return;
+
+      final AssetPathEntity allPhotos = albums.first;
+      final int totalCount = await allPhotos.assetCountAsync;
+      final int currentLoaded = _allPhotos.length;
+
+      if (currentLoaded >= totalCount) return;
+
+      final int endIndex = currentLoaded + _batchSize;
+      final List<AssetEntity> newPhotos = await allPhotos.getAssetListRange(
+        start: currentLoaded,
+        end: endIndex > totalCount ? totalCount : endIndex,
+      );
+
+      _allPhotos.addAll(newPhotos);
+      _photos.addAll(newPhotos);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading more photos: $e');
+    }
+  }
+
+  Future<void> swipeLeft() async {
+    if (currentPhoto == null) return;
+
+    final photo = currentPhoto!;
+    _undoStack.add(SwipeAction(
+      photo: photo,
+      direction: SwipeDirection.left,
+      timestamp: DateTime.now(),
+    ));
+
+    // Keep only last N actions in undo stack
+    if (_undoStack.length > _maxUndoStack) {
+      _undoStack.removeAt(0);
+    }
+
+    // Delete the photo
+    await _deletePhoto(photo);
+
+    _photos.removeAt(_currentIndex);
+    
+    // Load more if needed
+    if (_photos.length - _currentIndex < 5) {
+      loadMorePhotos();
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> swipeRight() async {
+    if (currentPhoto == null) return;
+
+    final photo = currentPhoto!;
+    _undoStack.add(SwipeAction(
+      photo: photo,
+      direction: SwipeDirection.right,
+      timestamp: DateTime.now(),
+    ));
+
+    if (_undoStack.length > _maxUndoStack) {
+      _undoStack.removeAt(0);
+    }
+
+    _currentIndex++;
+    
+    // Load more if needed
+    if (_photos.length - _currentIndex < 5) {
+      loadMorePhotos();
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> undo() async {
+    if (_undoStack.isEmpty) return;
+
+    final lastAction = _undoStack.removeLast();
+
+    switch (lastAction.direction) {
+      case SwipeDirection.left:
+        // Photo was deleted, can't undo actual deletion
+        // But we can remove it from our tracking
+        break;
+      case SwipeDirection.right:
+        // Photo was kept, move back
+        if (_currentIndex > 0) {
+          _currentIndex--;
+        }
+        break;
+    }
+
+    notifyListeners();
+  }
+
+  Future<void> _deletePhoto(AssetEntity photo) async {
+    try {
+      final List<String> result = await PhotoManager.editor.deleteWithIds([photo.id]);
+      if (result.isEmpty) {
+        debugPrint('Failed to delete photo');
+      }
+    } catch (e) {
+      debugPrint('Error deleting photo: $e');
+    }
+  }
+
+  void reset() {
+    _currentIndex = 0;
+    _undoStack.clear();
+    notifyListeners();
+  }
+
+  void clearError() {
+    _error = null;
+    notifyListeners();
+  }
+}

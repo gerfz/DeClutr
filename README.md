@@ -1,251 +1,185 @@
-# Flutter Mobile App Template 🚀
+# DeClutr - Photo Decluttering App
 
-A comprehensive Flutter mobile app template with all the essential features you need to quickly start building your app. This template includes onboarding screens, authentication, paywall/subscription management, bottom navigation, theme management, and more.
+Swipe through your photos to declutter - keep, delete, or favorite with simple Tinder-like gestures.
 
-## ✨ Features
+## Features
 
-### 🎯 Core Features
-- **Onboarding Screens** - Beautiful animated onboarding flow with smooth page indicators
-- **Authentication** - Complete login and signup screens with form validation
-- **Paywall/Subscription** - Premium subscription screen with multiple pricing tiers
-- **Bottom Navigation** - Modern bottom navigation bar with 3 tabs
-- **Theme Management** - Light and dark mode support with toggle
-- **State Management** - Provider pattern for efficient state management
-- **Routing** - Go Router for clean navigation with automatic redirects
+### Core Functionality
+- **Tinder-Style Swipe Interface**: Intuitive photo management with simple gestures
+  - Swipe right to keep
+  - Swipe left to delete
+  - Swipe up to favorite
+- **Undo Support**: Made a mistake? Undo your last 10 actions
+- **Real-time Statistics**: Track your progress as you declutter
+  - Photos reviewed
+  - Photos deleted
+  - Space freed
+  - Favorites count
+- **Dark/Light Mode**: Beautiful Material Design 3 themes
 
-### 🎨 UI/UX
-- Modern Material Design 3
-- Smooth animations with AnimateDo
-- Custom color palette and gradients
-- Responsive layouts
-- Beautiful typography with Google Fonts (Inter)
-- Consistent spacing and styling
+### User Experience
+- Smooth animations and transitions
+- Haptic feedback on interactions
+- Progress tracking with visual indicators
+- Batch photo loading for optimal performance
+- Empty states and error handling
 
-### 📱 Screens Included
-1. **Onboarding** - 3 animated screens introducing your app
-2. **Login** - Email/password login with social auth options
-3. **Signup** - Registration with form validation
-4. **Home** - Dashboard with activity feed and stats
-5. **Explore** - Categories and trending content
-6. **Profile** - User profile with settings
-7. **Paywall** - Subscription plans with feature comparison
+### Privacy First
+- 100% local - no cloud storage
+- No account required
+- No tracking or analytics
+- Photos stay on your device
+- Only accesses photos with your permission
 
-## 🏗️ Project Structure
+## Screenshots
 
-```
-lib/
-├── main.dart                      # App entry point
-├── core/
-│   ├── theme/
-│   │   ├── app_theme.dart         # Light & dark theme definitions
-│   │   └── app_colors.dart        # Color palette
-│   ├── providers/
-│   │   ├── auth_provider.dart     # Authentication state
-│   │   ├── theme_provider.dart    # Theme state
-│   │   └── subscription_provider.dart  # Subscription state
-│   └── router/
-│       └── app_router.dart        # Navigation configuration
-└── features/
-    ├── onboarding/
-    │   └── screens/
-    │       └── onboarding_screen.dart
-    ├── auth/
-    │   └── screens/
-    │       ├── login_screen.dart
-    │       └── signup_screen.dart
-    ├── paywall/
-    │   └── screens/
-    │       └── paywall_screen.dart
-    ├── home/
-    │   └── screens/
-    │       ├── main_screen.dart   # Bottom nav wrapper
-    │       └── home_tab.dart
-    ├── explore/
-    │   └── screens/
-    │       └── explore_tab.dart
-    └── profile/
-        └── screens/
-            └── profile_tab.dart
-```
+(Add screenshots here)
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
-- Flutter SDK (3.0.0 or higher)
-- Dart SDK
-- iOS Simulator / Android Emulator / Physical Device
+- Flutter SDK (>=3.0.0)
+- Android Studio (for Android development)
+- Android device or emulator with API level 21+
 
 ### Installation
 
-1. **Clone or download this template**
+1. Clone the repository:
+```bash
+git clone <repository-url>
+cd DeClutr
+```
 
-2. **Install dependencies**
+2. Install dependencies:
 ```bash
 flutter pub get
 ```
 
-3. **Run the app**
+3. Run the app:
 ```bash
 flutter run
 ```
 
-4. **Create asset directories** (if you want to add images)
+### Build for Android
+
+Debug build:
 ```bash
-mkdir -p assets/images
-mkdir -p assets/icons
+flutter build apk --debug
 ```
 
-## 📦 Dependencies
-
-- **provider** - State management
-- **go_router** - Declarative routing
-- **shared_preferences** - Local data persistence
-- **google_fonts** - Beautiful typography
-- **animate_do** - Smooth animations
-- **smooth_page_indicator** - Onboarding page indicators
-- **in_app_purchase** - Subscription management (ready to implement)
-- **flutter_svg** - SVG support
-
-## 🎨 Customization
-
-### Colors
-Edit `lib/core/theme/app_colors.dart` to customize your color palette:
-```dart
-static const Color primary = Color(0xFF6366F1);
-static const Color secondary = Color(0xFF8B5CF6);
-```
-
-### Theme
-Modify `lib/core/theme/app_theme.dart` for theme customization:
-- Font family
-- Button styles
-- Input decoration
-- Card styles
-- And more...
-
-### Onboarding Content
-Update the onboarding pages in `lib/features/onboarding/screens/onboarding_screen.dart`:
-```dart
-final List<OnboardingPage> _pages = [
-  OnboardingPage(
-    icon: Icons.rocket_launch_rounded,
-    title: 'Your Title',
-    description: 'Your description',
-    gradient: AppColors.primaryGradient,
-  ),
-  // Add more pages...
-];
-```
-
-### Subscription Plans
-Customize pricing tiers in `lib/features/paywall/screens/paywall_screen.dart`:
-```dart
-final List<SubscriptionPlan> _plans = [
-  SubscriptionPlan(
-    name: 'Premium',
-    price: '\$9.99',
-    period: 'month',
-    features: ['Feature 1', 'Feature 2'],
-    // ...
-  ),
-];
-```
-
-## 🔧 Configuration
-
-### Authentication
-The template includes a basic authentication flow with local storage. To integrate with a real backend:
-
-1. Update `lib/core/providers/auth_provider.dart`
-2. Replace the mock login/signup methods with actual API calls
-3. Add your authentication service (Firebase, Supabase, custom backend, etc.)
-
-### Subscriptions
-To implement real in-app purchases:
-
-1. Set up your products in App Store Connect and Google Play Console
-2. Update `lib/core/providers/subscription_provider.dart`
-3. Implement the `in_app_purchase` package logic
-4. Add your product IDs
-
-## 🎯 Next Steps
-
-This template provides a solid foundation. Here's what you can add:
-
-- [ ] Implement real authentication (Firebase, Supabase, etc.)
-- [ ] Add in-app purchase logic
-- [ ] Create more feature screens
-- [ ] Add notifications
-- [ ] Implement analytics
-- [ ] Add crash reporting
-- [ ] Create a splash screen
-- [ ] Add localization (multi-language support)
-- [ ] Implement deep linking
-- [ ] Add social sharing
-- [ ] Create settings screens
-
-## 💡 Tips
-
-1. **Start with your feature screens** - The core navigation and auth flow are ready
-2. **Customize the theme first** - Make it match your brand
-3. **Update onboarding content** - Tell your app's story
-4. **Configure the paywall** - Set your pricing and features
-5. **Build your features** - Focus on what makes your app unique
-
-## 📝 State Management
-
-This template uses Provider for state management. The main providers are:
-
-- **AuthProvider** - User authentication state
-- **ThemeProvider** - Theme mode (light/dark)
-- **SubscriptionProvider** - Subscription status
-
-Add more providers as needed for your features.
-
-## 🔒 Security Notes
-
-- Never commit API keys or secrets to version control
-- Use environment variables for sensitive data
-- Implement proper authentication on your backend
-- Validate all user inputs
-- Use HTTPS for all network requests
-
-## 🐛 Troubleshooting
-
-**Problem**: Dependencies not installing
+Release build:
 ```bash
-flutter clean
-flutter pub get
+flutter build apk --release
 ```
 
-**Problem**: Build errors
+## Permissions
+
+The app requires the following Android permissions:
+- `READ_MEDIA_IMAGES` (Android 13+) - To display your photos
+- `READ_EXTERNAL_STORAGE` (Android 12 and below) - To access photos
+- `WRITE_EXTERNAL_STORAGE` (Android 12 and below) - To delete photos
+
+All permissions are requested at runtime with clear explanations.
+
+## How to Use
+
+1. **First Launch**: Go through the onboarding to understand the gestures
+2. **Grant Permission**: Allow photo access when prompted
+3. **Start Swiping**:
+   - Swipe left (or tap ❌) to delete
+   - Swipe right (or tap ✓) to keep
+   - Swipe up (or tap ❤️) to favorite
+   - Tap ↶ to undo
+4. **Track Progress**: View stats anytime from the top bar
+5. **Customize**: Access settings for theme and preferences
+
+## Architecture
+
+### Project Structure
+```
+lib/
+├── main.dart
+├── core/
+│   ├── providers/          # State management
+│   │   ├── theme_provider.dart
+│   │   ├── auth_provider.dart (onboarding only)
+│   │   ├── photo_provider.dart
+│   │   └── stats_provider.dart
+│   ├── router/
+│   │   └── app_router.dart
+│   ├── services/
+│   │   └── permission_service.dart
+│   └── theme/
+│       ├── app_colors.dart
+│       └── app_theme.dart
+└── features/
+    ├── onboarding/
+    ├── swipe/              # Main photo swipe screen
+    ├── stats/              # Statistics screen
+    └── settings/           # Settings screen
+```
+
+### State Management
+- **Provider** pattern for state management
+- **PhotoProvider**: Manages photo gallery, swipe actions, undo stack
+- **StatsProvider**: Tracks statistics and persists data
+- **ThemeProvider**: Manages dark/light mode preference
+- **OnboardingProvider**: Tracks onboarding completion
+
+### Dependencies
+- `photo_manager` - Photo gallery access
+- `permission_handler` - Runtime permissions
+- `provider` - State management
+- `go_router` - Navigation
+- `shared_preferences` - Local data persistence
+- `animate_do` - Smooth animations
+- `google_fonts` - Typography
+
+## Development
+
+### Running Tests
 ```bash
-flutter pub upgrade
-flutter clean
-flutter run
+flutter test
 ```
 
-**Problem**: Theme not updating
-- Hot restart (not hot reload) may be needed for theme changes
+### Code Analysis
+```bash
+flutter analyze
+```
 
-## 📄 License
+### Format Code
+```bash
+flutter format .
+```
 
-This template is free to use for any project, commercial or personal.
+## Roadmap
 
-## 🤝 Contributing
+- [ ] iOS support
+- [ ] Album selection
+- [ ] Advanced filters (date, size, type)
+- [ ] Bulk operations
+- [ ] Cloud backup integration (optional)
+- [ ] Photo editing features
+- [ ] Gallery view of favorites
 
-Feel free to customize this template for your needs. Share your improvements!
+## Contributing
 
-## 📞 Support
+Contributions are welcome! Please feel free to submit a Pull Request.
 
-If you need help:
-- Check Flutter documentation: https://flutter.dev/docs
-- Visit Flutter community: https://flutter.dev/community
-- Search Stack Overflow: https://stackoverflow.com/questions/tagged/flutter
+## License
+
+This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Acknowledgments
+
+- Built with Flutter
+- Icons from Material Design
+- Inspired by modern photo management apps
+
+## Support
+
+For issues, questions, or suggestions, please open an issue on GitHub.
 
 ---
 
-**Happy Building! 🎉**
-
-Built with ❤️ using Flutter
-
+Made with ❤️ using Flutter

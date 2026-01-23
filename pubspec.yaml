@@ -1,5 +1,5 @@
-name: flutter_template
-description: A comprehensive Flutter mobile app template with onboarding, paywall, authentication, and more.
+name: declutr
+description: Swipe through your photos to declutter - keep, delete, or favorite with simple gestures.
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -28,7 +28,13 @@ dependencies:
   smooth_page_indicator: ^1.1.0
   animate_do: ^3.1.2
   
-  # Purchases (for paywall)
+  # Photo Management
+  photo_manager: ^3.0.0
+  permission_handler: ^11.0.0
+  path_provider: ^2.1.0
+  
+  # Ads & Monetization
+  google_mobile_ads: ^5.1.0
   in_app_purchase: ^3.1.13
 
 dev_dependencies:
