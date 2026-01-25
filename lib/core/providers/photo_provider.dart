@@ -38,8 +38,25 @@ class PhotoProvider extends ChangeNotifier {
   static const int _batchSize = 20;
   static const String _sortOrderKey = 'photo_sort_order';
 
+  // NEW: Track processed photo IDs
+  Set<String> _processedIds = {};
+  static const String _processedIdsKey = 'processed_photo_ids';
+
   PhotoProvider(this._prefs) {
     _loadSortOrder();
+    _loadProcessedIds();
+  }
+
+  void _loadProcessedIds() {
+    final List<String>? saved = _prefs.getStringList(_processedIdsKey);
+    if (saved != null) {
+      _processedIds = saved.toSet();
+    }
+  }
+
+  Future<void> _saveProcessedId(String id) async {
+    _processedIds.add(id);
+    await _prefs.setStringList(_processedIdsKey, _processedIds.toList());
   }
 
   List<AssetEntity> get photos => _photos;
@@ -165,13 +182,33 @@ class PhotoProvider extends ChangeNotifier {
         return;
       }
 
-      // Load first batch
+      // Load first batch - fetch more than batch size to allow for filtering
+      // Fetch up to 100 initially to ensure we have enough after filtering
+      final int fetchCount = totalCount > 100 ? 100 : totalCount;
+      
       _allPhotos = await allPhotos.getAssetListRange(
         start: 0,
-        end: totalCount > _batchSize ? _batchSize : totalCount,
+        end: fetchCount,
       );
       
+      // Filter out processed photos
+      _allPhotos.removeWhere((photo) => _processedIds.contains(photo.id));
+      
       _photos = List.from(_allPhotos);
+      
+      // If we filtered everything out, try to load more immediately
+      if (_photos.isEmpty && fetchCount < totalCount) {
+        // This is a simplified approach. Ideally we'd loop until we find photos.
+        // For now, let's just try one more larger batch if needed
+         final int nextBatchEnd = totalCount > 500 ? 500 : totalCount;
+         final morePhotos = await allPhotos.getAssetListRange(
+          start: fetchCount,
+          end: nextBatchEnd,
+        );
+        morePhotos.removeWhere((photo) => _processedIds.contains(photo.id));
+        _allPhotos.addAll(morePhotos);
+        _photos = List.from(_allPhotos);
+      }
       
       // Apply sorting
       _sortPhotos();
@@ -221,6 +258,10 @@ class PhotoProvider extends ChangeNotifier {
     if (currentPhoto == null) return;
 
     final photo = currentPhoto!;
+    
+    // Save ID so we don't see it again
+    await _saveProcessedId(photo.id);
+
     _undoStack.add(SwipeAction(
       photo: photo,
       direction: SwipeDirection.left,
@@ -249,6 +290,10 @@ class PhotoProvider extends ChangeNotifier {
     if (currentPhoto == null) return;
 
     final photo = currentPhoto!;
+    
+    // Save ID so we don't see it again
+    await _saveProcessedId(photo.id);
+
     _undoStack.add(SwipeAction(
       photo: photo,
       direction: SwipeDirection.right,

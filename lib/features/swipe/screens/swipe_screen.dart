@@ -103,13 +103,22 @@ class _SwipeScreenState extends State<SwipeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: Colors.grey[50], // Lighter, cleaner background
       appBar: AppBar(
-        title: const Text('DeClutr'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          'DeClutr',
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.5,
+          ),
+        ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.settings_outlined),
+            icon: Icon(Icons.settings_outlined, color: AppColors.textPrimary),
             onPressed: () => context.push('/settings'),
           ),
         ],
@@ -230,34 +239,41 @@ class _SwipeScreenState extends State<SwipeScreen> {
             return const Center(child: Text('No photos available'));
           }
 
+          // Calculate Progress
+          final totalProcessed = statsProvider.totalReviewed;
+          final totalEstimate = totalProcessed + photoProvider.photos.length; 
+          final progress = totalEstimate > 0 ? totalProcessed / totalEstimate : 0.0;
+
           return Column(
             children: [
-              // Stats bar
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              // 1. Gamified Progress Bar
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                child: Column(
                   children: [
-                    _StatChip(
-                      icon: Icons.photo_library,
-                      label: '${statsProvider.totalReviewed}',
-                      color: AppColors.primary,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 8,
+                        backgroundColor: Colors.grey[200],
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                      ),
                     ),
-                    _StatChip(
-                      icon: Icons.delete_outline,
-                      label: '${statsProvider.totalDeleted}',
-                      color: AppColors.error,
-                    ),
-                    _StatChip(
-                      icon: Icons.check_circle_outline,
-                      label: '${statsProvider.totalKept}',
-                      color: AppColors.success,
+                    const SizedBox(height: 4),
+                    Text(
+                      '$totalProcessed photos organized',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ],
                 ),
               ),
 
-              // Photo card
+              // 2. Main Photo Area
               Expanded(
                 child: Center(
                   child: GestureDetector(
@@ -268,15 +284,31 @@ class _SwipeScreenState extends State<SwipeScreen> {
                       child: Transform.rotate(
                         angle: _dragDistance / 1000,
                         child: Stack(
+                          clipBehavior: Clip.none,
+                          alignment: Alignment.center,
                           children: [
-                            _PhotoCard(photo: currentPhoto),
+                            // Background Card (Next Photo Hint)
+                            if (photoProvider.hasMorePhotos && photoProvider.currentIndex + 1 < photoProvider.photos.length)
+                              Positioned(
+                                top: 20,
+                                child: Transform.scale(
+                                  scale: 0.9,
+                                  child: Opacity(
+                                    opacity: 0.5,
+                                    child: _PhotoCard(
+                                      photo: photoProvider.photos[photoProvider.currentIndex + 1],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              
+                            // Current Photo
+                            _PhotoCard(photo: photoProvider.currentPhoto!),
                             
-                            // Swipe indicators
+                            // Swipe Indicators
                             if (_isDragging)
                               Positioned.fill(
-                                child: _SwipeIndicator(
-                                  dragDistance: _dragDistance,
-                                ),
+                                child: _SwipeIndicator(dragDistance: _dragDistance),
                               ),
                           ],
                         ),
@@ -286,62 +318,81 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 ),
               ),
 
-              // Sort selector
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _SortChip(
-                      label: 'Oldest',
-                      icon: Icons.access_time,
-                      isSelected: photoProvider.sortOrder == PhotoSortOrder.oldest,
-                      onTap: () => photoProvider.setSortOrder(PhotoSortOrder.oldest),
-                    ),
-                    const SizedBox(width: 8),
-                    _SortChip(
-                      label: 'Newest',
-                      icon: Icons.new_releases,
-                      isSelected: photoProvider.sortOrder == PhotoSortOrder.newest,
-                      onTap: () => photoProvider.setSortOrder(PhotoSortOrder.newest),
-                    ),
-                    const SizedBox(width: 8),
-                    _SortChip(
-                      label: 'Random',
-                      icon: Icons.shuffle,
-                      isSelected: photoProvider.sortOrder == PhotoSortOrder.random,
-                      onTap: () => photoProvider.setSortOrder(PhotoSortOrder.random),
+              // 3. Sort & Controls Container
+              Container(
+                padding: const EdgeInsets.only(top: 20, bottom: 30),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 20,
+                      offset: const Offset(0, -5),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
-
-              // Action buttons
-              Padding(
-                padding: const EdgeInsets.all(24.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    _ActionButton(
-                      icon: Icons.close,
-                      color: AppColors.error,
-                      size: 70,
-                      onPressed: () => _handleDelete(photoProvider, statsProvider),
+                    // Sort Chips (Modernized)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _SortChip(
+                            label: 'Oldest',
+                            icon: Icons.history,
+                            isSelected: photoProvider.sortOrder == PhotoSortOrder.oldest,
+                            onTap: () => photoProvider.setSortOrder(PhotoSortOrder.oldest),
+                          ),
+                          const SizedBox(width: 12),
+                          _SortChip(
+                            label: 'Newest',
+                            icon: Icons.new_releases_outlined,
+                            isSelected: photoProvider.sortOrder == PhotoSortOrder.newest,
+                            onTap: () => photoProvider.setSortOrder(PhotoSortOrder.newest),
+                          ),
+                          const SizedBox(width: 12),
+                          _SortChip(
+                            label: 'Random',
+                            icon: Icons.shuffle,
+                            isSelected: photoProvider.sortOrder == PhotoSortOrder.random,
+                            onTap: () => photoProvider.setSortOrder(PhotoSortOrder.random),
+                          ),
+                        ],
+                      ),
                     ),
-                    _ActionButton(
-                      icon: Icons.undo,
-                      color: AppColors.textSecondary,
-                      size: 60,
-                      onPressed: photoProvider.undoStack.isNotEmpty
-                          ? _handleUndo
-                          : null,
-                    ),
-                    _ActionButton(
-                      icon: Icons.check,
-                      color: AppColors.success,
-                      size: 70,
-                      onPressed: () => _handleKeep(photoProvider, statsProvider),
+                    
+                    const SizedBox(height: 24),
+
+                    // Action Buttons (Bigger & Better)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _ActionButton(
+                          icon: Icons.close_rounded,
+                          color: const Color(0xFFFF5252), // Softer Red
+                          size: 65,
+                          onPressed: () => _handleDelete(photoProvider, statsProvider),
+                        ),
+                        
+                        // Undo Button (Smaller)
+                        _ActionButton(
+                          icon: Icons.replay_rounded,
+                          color: Colors.amber[700]!,
+                          size: 50,
+                          onPressed: photoProvider.undoStack.isNotEmpty ? _handleUndo : null,
+                        ),
+                        
+                        _ActionButton(
+                          icon: Icons.favorite_rounded, // Heart or Check
+                          color: const Color(0xFF4CAF50), // Softer Green
+                          size: 65,
+                          onPressed: () => _handleKeep(photoProvider, statsProvider),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -490,45 +541,6 @@ class _ActionButton extends StatelessWidget {
         color: onPressed != null ? color : Colors.grey[400],
         onPressed: onPressed,
         iconSize: size * 0.5,
-      ),
-    );
-  }
-}
-
-class _StatChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  const _StatChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-        ],
       ),
     );
   }
