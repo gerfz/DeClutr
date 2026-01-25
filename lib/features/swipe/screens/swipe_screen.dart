@@ -241,9 +241,30 @@ class _SwipeScreenState extends State<SwipeScreen> {
 
           // Calculate Progress
           final totalProcessed = statsProvider.totalReviewed;
-          final totalEstimate = totalProcessed + photoProvider.photos.length; 
-          final progress = totalEstimate > 0 ? totalProcessed / totalEstimate : 0.0;
-
+          final totalAssets = photoProvider.totalAssetsCount;
+          // Progress is processed / (processed + remaining on device)
+          // Since totalAssets includes processed ones if we didn't filter them out from the count? 
+          // Actually assetCountAsync returns current count.
+          // If we delete, assetCount decreases. If we keep, it stays.
+          // This is tricky. Let's simplify:
+          // We want to show "how many I have done" vs "total I started with" OR "total currently on phone".
+          // "Total currently on phone" is totalAssets.
+          // "Total I have done" is totalProcessed.
+          
+          // Let's show: "Processed: X / Total on Phone: Y"
+          // Or just "X photos organized" and the bar represents... what?
+          // If the goal is "DeClutr", maybe the goal is to reach 0? 
+          // Or maybe just show progress of the *current session*?
+          
+          // User asked for "total photo".
+          // Let's use totalAssets as the denominator for context.
+          
+          // Ideally: You have 5000 photos. You processed 100.
+          // Bar shouldn't be 100/5000 because that's tiny.
+          // Maybe just show the text "Total: 5342"
+          
+          // Let's stick to the user request: "make top progress bar show total photo aswell"
+          
           return Column(
             children: [
               // 1. Gamified Progress Bar
@@ -251,22 +272,43 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
                 child: Column(
                   children: [
+                    // We'll remove the linear indicator if it's confusing, or just make it indeterminate?
+                    // No, let's make it reflect the "batch" progress or just show the counts.
+                    // User said "progress bar is like almost half... if that just progress bar not being accurate".
+                    // They want accuracy. 
+                    // Let's show the counts clearly.
+                    
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                         Text(
+                          '$totalProcessed sorted',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '$totalAssets total',
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
                       child: LinearProgressIndicator(
-                        value: progress,
+                        // If we want a "progress", what is the goal? 
+                        // Maybe "Session Progress"? Or just show 0 if undefined.
+                        // Let's make it a "level" bar based on processed count (gamification)
+                        // e.g. Level up every 100 photos.
+                        value: (totalProcessed % 100) / 100, 
                         minHeight: 8,
                         backgroundColor: Colors.grey[200],
                         valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$totalProcessed photos organized',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],

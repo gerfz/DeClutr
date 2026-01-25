@@ -33,6 +33,7 @@ class PhotoProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   PhotoSortOrder _sortOrder = PhotoSortOrder.oldest;
+  int _totalAssetsCount = 0;
   
   static const int _maxUndoStack = 10;
   static const int _batchSize = 20;
@@ -68,6 +69,7 @@ class PhotoProvider extends ChangeNotifier {
   AssetEntity? get currentPhoto => 
       _currentIndex < _photos.length ? _photos[_currentIndex] : null;
   PhotoSortOrder get sortOrder => _sortOrder;
+  int get totalAssetsCount => _totalAssetsCount;
 
   Future<void> _loadSortOrder() async {
     final savedOrder = _prefs.getInt(_sortOrderKey);
@@ -81,28 +83,23 @@ class PhotoProvider extends ChangeNotifier {
     _sortOrder = order;
     await _prefs.setInt(_sortOrderKey, order.index);
     
-    // Re-sort existing photos
-    _sortPhotos();
-    _currentIndex = 0; // Reset to start
-    notifyListeners();
+    // Reload photos with new sort order
+    loadPhotos();
   }
 
-  void _sortPhotos() {
-    switch (_sortOrder) {
-      case PhotoSortOrder.newest:
-        // Newest first (reverse chronological)
-        _photos.sort((a, b) => b.createDateTime.compareTo(a.createDateTime));
-        break;
-      case PhotoSortOrder.oldest:
-        // Oldest first (chronological)
-        _photos.sort((a, b) => a.createDateTime.compareTo(b.createDateTime));
-        break;
-      case PhotoSortOrder.random:
-        // Random order
-        _photos.shuffle(Random());
-        break;
-    }
+  // Helper to get sort option for PhotoManager
+  FilterOptionGroup _getFilterOption() {
+    return FilterOptionGroup(
+      orders: [
+        OrderOption(
+          type: OrderOptionType.createDate,
+          asc: _sortOrder == PhotoSortOrder.oldest,
+        ),
+      ],
+    );
   }
+
+  // Removed _sortPhotos() as we now sort via DB query
 
   Future<bool> requestPermissions() async {
     try {
@@ -158,29 +155,36 @@ class PhotoProvider extends ChangeNotifier {
         return;
       }
 
-      // Get all albums
-      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+      // First, get the total count WITHOUT any filters
+      final List<AssetPathEntity> albumsForCount = await PhotoManager.getAssetPathList(
         type: RequestType.image,
         onlyAll: true,
       );
 
-      if (albums.isEmpty) {
+      if (albumsForCount.isEmpty) {
         _error = 'No photos found on device';
         _isLoading = false;
         notifyListeners();
         return;
       }
 
+      // Save the TRUE total count (unfiltered)
+      final int totalCount = await albumsForCount.first.assetCountAsync;
+      _totalAssetsCount = totalCount;
+
+      // Now get albums with sort option for loading
+      final filterOption = _sortOrder == PhotoSortOrder.random 
+          ? FilterOptionGroup() 
+          : _getFilterOption();
+
+      final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
+        type: RequestType.image,
+        onlyAll: true,
+        filterOption: filterOption,
+      );
+
       // Get photos from the first album (usually "All Photos")
       final AssetPathEntity allPhotos = albums.first;
-      final int totalCount = await allPhotos.assetCountAsync;
-
-      if (totalCount == 0) {
-        _error = 'No photos found';
-        _isLoading = false;
-        notifyListeners();
-        return;
-      }
 
       // Load first batch - fetch more than batch size to allow for filtering
       // Fetch up to 100 initially to ensure we have enough after filtering
@@ -210,8 +214,10 @@ class PhotoProvider extends ChangeNotifier {
         _photos = List.from(_allPhotos);
       }
       
-      // Apply sorting
-      _sortPhotos();
+      // Apply sorting (only needed for random now)
+      if (_sortOrder == PhotoSortOrder.random) {
+         _photos.shuffle(Random());
+      }
       
       _currentIndex = 0;
       _isLoading = false;

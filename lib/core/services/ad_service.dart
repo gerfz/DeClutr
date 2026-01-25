@@ -10,7 +10,7 @@ class AdService {
   InterstitialAd? _interstitialAd;
   bool _isAdLoaded = false;
   int _photosReviewedSinceLastAd = 0;
-  static const int _adsFrequency = 10; // Show ad every 10 photos
+  static const int _adsFrequency = 50; // Show ad every 50 photos
 
   // Real Ad Unit IDs from AdMob
   static String get _interstitialAdUnitId {
